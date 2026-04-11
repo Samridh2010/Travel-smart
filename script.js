@@ -1,148 +1,162 @@
-
 const COUNTRY_API = "https://restcountries.com/v3.1/all?fields=name,capital,population,flags,region";
 const WEATHER_API_KEY = "3a86610487cbb3b5ee2e47e2dc56d605";
 
 const container = document.getElementById("countries");
 const loader = document.getElementById("loader");
 const searchInput = document.getElementById("search");
+const regionFilter = document.getElementById("regionFilter");
+const sortSelect = document.getElementById("sort");
+const themeToggle = document.getElementById("themeToggle");
 
 let countriesData = [];
-const weatherCache = {}; 
+const weatherCache = {};
 
-
+// INIT
 document.addEventListener("DOMContentLoaded", () => {
   fetchCountries();
-  setupSearch();
+  setupEvents();
+  loadTheme();
 });
 
+// NAVIGATION
+function goToFavorites() {
+  window.location.href = "favorites.html";
+}
 
+// FETCH COUNTRIES
 async function fetchCountries() {
   try {
     showLoader();
 
     const res = await fetch(COUNTRY_API);
-    if (!res.ok) throw new Error("Failed to fetch countries");
-
     const data = await res.json();
 
     countriesData = data;
-    displayCountries(data);
+    applyFilters();
 
-  } catch (error) {
-    console.error(error);
+  } catch {
     showError("Error loading countries");
   } finally {
     hideLoader();
   }
 }
 
-
+// WEATHER
 async function getWeather(city) {
-  if (weatherCache[city]) {
-    return weatherCache[city];
-  }
+  if (weatherCache[city]) return weatherCache[city];
 
   try {
     const res = await fetch(
       `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${WEATHER_API_KEY}&units=metric`
     );
 
-    if (!res.ok) return { temp: "N/A", condition: "" };
-
     const data = await res.json();
-
-    const result = {
-      temp: data.main?.temp ?? "N/A",
-      condition: data.weather?.[0]?.main || ""
-    };
+    const result = { temp: data.main?.temp ?? "N/A" };
 
     weatherCache[city] = result;
-
     return result;
 
   } catch {
-    return { temp: "N/A", condition: "" };
+    return { temp: "N/A" };
   }
 }
 
-
-async function displayCountries(countries) {
+// DISPLAY COUNTRIES
+async function displayCountries(data) {
   container.innerHTML = "";
 
-  if (countries.length === 0) {
-    container.innerHTML = "<h2 style='text-align:center'>No countries found 🌍</h2>";
-    return;
-  }
+  const favorites = JSON.parse(localStorage.getItem("favorites")) || [];
 
-  try {
-    showLoader();
+  for (let c of data.slice(0, 15)) {
+    const card = document.createElement("div");
+    card.className = "card";
 
-    const limitedCountries = countries.slice(0, 15);
+    const name = c.name.common;
+    const capital = c.capital?.[0] || "N/A";
+    const pop = c.population.toLocaleString();
+    const flag = c.flags?.png;
+    const region = c.region;
 
-    const cards = await Promise.all(
-      limitedCountries.map(async (country) => {
+    let temp = "N/A";
+    if (capital !== "N/A") {
+      const w = await getWeather(capital);
+      temp = w.temp;
+    }
 
-        const name = country.name.common;
-        const capital = country.capital?.[0] || "N/A";
-        const population = country.population?.toLocaleString() || "N/A";
-        const flag = country.flags?.png || "https://via.placeholder.com/150";
+    const isFav = favorites.includes(name);
 
-        let temp = "N/A";
-        let condition = "";
+    card.innerHTML = `
+      <img src="${flag}">
+      <h3>${name}</h3>
+      <p>Region: ${region}</p>
+      <p>Population: ${pop}</p>
+      <p>Temp: ${temp}°C</p>
+      <span class="favorite">${isFav ? "❤️" : "🤍"}</span>
+    `;
 
-        if (capital !== "N/A") {
-          const weather = await getWeather(capital);
-          temp = weather.temp;
-          condition = weather.condition;
-        }
+    card.querySelector(".favorite").addEventListener("click", () => {
+      toggleFavorite(name);
+    });
 
-        return `
-          <div class="card">
-            <img src="${flag}" alt="${name}" />
-            <h3>${name}</h3>
-            <p><strong>Capital:</strong> ${capital}</p>
-            <p><strong>Population:</strong> ${population}</p>
-            <p><strong>Temperature:</strong> ${temp}°C ${condition}</p>
-          </div>
-        `;
-      })
-    );
-
-    container.innerHTML = cards.join("");
-
-  } catch (error) {
-    console.error(error);
-    showError("Error displaying countries");
-  } finally {
-    hideLoader();
+    container.appendChild(card);
   }
 }
 
+// FAVORITES
+function toggleFavorite(name) {
+  let favorites = JSON.parse(localStorage.getItem("favorites")) || [];
 
+  if (favorites.includes(name)) {
+    favorites = favorites.filter(f => f !== name);
+  } else {
+    favorites.push(name);
+  }
 
-function debounce(func, delay) {
-  let timer;
-  return function (...args) {
-    clearTimeout(timer);
-    timer = setTimeout(() => func.apply(this, args), delay);
-  };
+  localStorage.setItem("favorites", JSON.stringify(favorites));
+  applyFilters();
 }
 
-function setupSearch() {
-  const handleSearch = debounce((e) => {
-    const value = e.target.value.toLowerCase();
+// EVENTS
+function setupEvents() {
+  searchInput.addEventListener("input", applyFilters);
+  regionFilter.addEventListener("change", applyFilters);
+  sortSelect.addEventListener("change", applyFilters);
 
-    const filtered = countriesData.filter(country =>
-      country.name.common.toLowerCase().includes(value)
-    );
-
-    displayCountries(filtered);
-  }, 400);
-
-  searchInput.addEventListener("input", handleSearch);
+  themeToggle.addEventListener("click", toggleTheme);
 }
 
+// FILTER + SORT
+function applyFilters() {
+  let data = [...countriesData];
 
+  const search = searchInput.value.toLowerCase();
+  const region = regionFilter.value;
+  const sort = sortSelect.value;
+
+  data = data.filter(c =>
+    c.name.common.toLowerCase().includes(search)
+  );
+
+  if (region) data = data.filter(c => c.region === region);
+
+  if (sort === "asc") data.sort((a,b)=>a.population-b.population);
+  if (sort === "desc") data.sort((a,b)=>b.population-a.population);
+
+  displayCountries(data);
+}
+
+// DARK MODE
+function toggleTheme() {
+  document.body.classList.toggle("dark");
+  localStorage.setItem("theme", document.body.classList.contains("dark"));
+}
+
+function loadTheme() {
+  const saved = localStorage.getItem("theme") === "true";
+  if (saved) document.body.classList.add("dark");
+}
+
+// UTIL
 function showLoader() {
   loader.classList.remove("hidden");
 }
@@ -151,7 +165,6 @@ function hideLoader() {
   loader.classList.add("hidden");
 }
 
-
-function showError(message) {
-  container.innerHTML = `<p style="text-align:center;">${message}</p>`;
+function showError(msg) {
+  container.innerHTML = `<p>${msg}</p>`;
 }

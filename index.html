@@ -1,23 +1,45 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta charset="UTF-8">
   <title>TravelSmart</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <header>
-    <h1>🌍 TravelSmart</h1>
-    <input type="text" id="search" placeholder="Search country..." />
-  </header>
+<header>
+  <h1>🌍 TravelSmart</h1>
 
-  <main>
-    <div id="loader" class="loader hidden">Loading...</div>
-    <div id="countries" class="container"></div>
-  </main>
+  <input type="text" id="search" placeholder="Search country..." />
 
-  <script src="script.js"></script>
+  <div class="controls">
+    <select id="regionFilter">
+      <option value="">All Regions</option>
+      <option value="Asia">Asia</option>
+      <option value="Europe">Europe</option>
+      <option value="Africa">Africa</option>
+      <option value="Americas">Americas</option>
+    </select>
+
+    <select id="sort">
+      <option value="">Sort By</option>
+      <option value="asc">Population ↑</option>
+      <option value="desc">Population ↓</option>
+    </select>
+    
+    <button onclick="goToFavorites()">❤️ Favorites</button>
+
+    <button id="themeToggle">🌙</button>
+    
+  </div>
+</header>
+
+<main>
+  <div id="loader" class="loader hidden">Loading...</div>
+  <div id="countries" class="container"></div>
+</main>
+
+<script src="script.js"></script>
 </body>
 </html>

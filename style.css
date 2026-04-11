@@ -5,29 +5,43 @@
 }
 
 body {
-  font-family: Arial, sans-serif;
+  font-family: Arial;
   background: #f4f6f9;
 }
 
+
 header {
   text-align: center;
-  padding: 20px;
-  background: #0077ff;
+  background: #0F766E;
   color: white;
-}
-
-header h1 {
-  margin-bottom: 10px;
+  padding: 20px;
 }
 
 input {
   padding: 10px;
   width: 60%;
   max-width: 400px;
+  margin-top: 10px;
   border-radius: 6px;
   border: none;
-  outline: none;
 }
+
+
+.controls {
+  margin-top: 10px;
+}
+
+select, button {
+  padding: 8px;
+  margin: 5px;
+  border-radius: 5px;
+  border: none;
+}
+
+button {
+  cursor: pointer;
+}
+
 
 .container {
   display: grid;
@@ -36,16 +50,12 @@ input {
   gap: 20px;
 }
 
+
 .card {
   background: white;
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 3px 10px rgba(0,0,0,0.1);
-  transition: transform 0.2s;
-}
-
-.card:hover {
-  transform: translateY(-5px);
 }
 
 .card img {
@@ -60,8 +70,14 @@ input {
 
 .card p {
   padding: 0 10px 10px;
-  font-size: 14px;
 }
+
+.favorite {
+  font-size: 20px;
+  cursor: pointer;
+  padding: 10px;
+}
+
 
 .loader {
   text-align: center;
@@ -74,8 +90,11 @@ input {
 }
 
 
-@media (max-width: 600px) {
-  input {
-    width: 90%;
-  }
+.dark {
+  background: #1e1e1e;
+  color: white;
+}
+
+.dark .card {
+  background: #2c2c2c;
 }
